@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quiz Éclair</title>
+<meta name="claude:search" content="Un jeu de quiz en français sur le football. Il y a huit niveaux. On répond à dix questions à choix multiples, avec 10 secondes pour chacune, et on obtient un score. Fond bleu nuit et boutons jaunes.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--fond:#14245c;--texte:#fff;--case:#ffd23f;--encre:#14245c;--bon:#7ee0a1;--faux:#ff9b8a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fond:#0b1436;color-scheme:dark}}
+:root[data-theme="dark"]{--fond:#0b1436;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--fond);color:var(--texte);font:18px/1.4 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:24px 18px}
+h1{font-size:1.5rem;line-height:1.25}
+button{display:block;width:100%;margin:10px 0;padding:16px;border:0;border-radius:12px;background:var(--case);color:var(--encre);font:600 1rem system-ui,sans-serif;text-align:left;cursor:pointer}
+button:disabled{cursor:default}
+button.bon{background:var(--bon)}
+button.faux{background:var(--faux)}
+</style>
+</head>
+<body>
+<main id="jeu"></main>
+<script>
+// Pour ajouter une question : [question, [choix], numéro de la bonne réponse (0, 1 ou 2)]
+const NIVEAUX=[[
+["Combien de joueurs une équipe de football aligne-t-elle au coup d’envoi ?",["9","11","12"],1],
+["Quel pays a gagné la Coupe du monde de football 2022 ?",["La France","Le Brésil","L’Argentine"],2],
+["Combien de temps dure un match, sans les prolongations ?",["90 minutes","80 minutes","100 minutes"],0],
+["En quelle année la France a-t-elle gagné sa première Coupe du monde ?",["1984","1998","2018"],1],
+["Quel pays a remporté la première Coupe du monde, en 1930 ?",["L’Uruguay","L’Italie","Le Brésil"],0],
+["Que signifie un carton rouge ?",["Un avertissement","Un penalty","Une expulsion"],2],
+["À quelle distance du but se tire un penalty ?",["9 mètres","11 mètres","16 mètres"],1],
+["Quel pays a gagné la Coupe du monde 2018 ?",["La France","La Croatie","La Belgique"],0],
+["Quel joueur peut toucher le ballon avec les mains dans sa propre surface ?",["Le capitaine","Le gardien","Le défenseur"],1],
+["Combien de points rapporte une victoire en championnat ?",["2","4","3"],2]
+],[
+["Quel pays a organisé la Coupe du monde 2014 ?",["L’Afrique du Sud","Le Brésil","La Russie"],1],
+["Quel pays a gagné la Coupe du monde 2010 ?",["L’Espagne","Les Pays-Bas","L’Allemagne"],0],
+["Quel joueur porte le surnom CR7 ?",["Cristiano Ronaldo","Lionel Messi","Neymar"],0],
+["Quel club joue au stade Santiago Bernabéu ?",["Le Real Madrid","Le FC Barcelone","L’Atlético Madrid"],0],
+["Combien de Ballons d’or Lionel Messi a-t-il gagnés ?",["6","8","10"],1],
+["Quel pays a gagné la CAN jouée début 2022 ?",["L’Égypte","Le Sénégal","Le Cameroun"],1],
+["Combien de joueurs y a-t-il sur le terrain pour les deux équipes ?",["20","22","24"],1],
+["Quel pays a gagné la Coupe du monde 2014 ?",["L’Allemagne","L’Argentine","Les Pays-Bas"],0],
+["Quel est le surnom de l’équipe de France ?",["Les Bleus","Les Lions","Les Aigles"],0],
+["Quel pays a organisé la Coupe du monde 2022 ?",["Le Qatar","La Russie","Le Brésil"],0]
+],[
+["Qui a marqué le but de la « main de Dieu » en 1986 ?",["Diego Maradona","Pelé","Michel Platini"],0],
+["En quelle année a eu lieu la première CAN ?",["1957","1962","1970"],0],
+["Quel pays a gagné l’Euro 2016 ?",["La France","Le Portugal","L’Allemagne"],1],
+["Qui a reçu le tout premier Ballon d’or, en 1956 ?",["Alfredo Di Stéfano","Stanley Matthews","Raymond Kopa"],1],
+["Quel pays a gagné la Coupe du monde 1994 ?",["L’Italie","Le Brésil","La Suède"],1],
+["Qui est le meilleur buteur de l’histoire du Real Madrid ?",["Raúl","Karim Benzema","Cristiano Ronaldo"],2],
+["Quel pays a gagné la première CAN ?",["L’Égypte","Le Ghana","Le Soudan"],0],
+["Combien de buts Just Fontaine a-t-il marqués à la Coupe du monde 1958 ?",["11","13","15"],1],
+["Quel club a gagné la Ligue des champions en 2019 ?",["Liverpool","Tottenham","Le FC Barcelone"],0],
+["Quel club a gagné la Ligue des champions en 2022 ?",["Liverpool","Le Real Madrid","Manchester City"],1]
+],[
+["Quel pays a gagné la Coupe du monde 2006 ?",["L’Italie","La France","L’Allemagne"],0],
+["Quel club français a gagné la Ligue des champions en 1993 ?",["Le PSG","Marseille","Lyon"],1],
+["Dans quel pays joue-t-on la Premier League ?",["L’Angleterre","L’Écosse","L’Irlande"],0],
+["Quel joueur est surnommé « le Roi » ?",["Pelé","Zinedine Zidane","Thierry Henry"],0],
+["Quelle est la couleur du maillot traditionnel du Brésil ?",["Vert","Jaune","Bleu"],1],
+["Quel pays a gagné la Coupe du monde 2002 ?",["L’Allemagne","Le Brésil","La Turquie"],1],
+["Qui a marqué deux buts de la tête en finale du Mondial 1998 ?",["Zinedine Zidane","Emmanuel Petit","Thierry Henry"],0],
+["Quel pays a gagné la CAN 2019 ?",["L’Algérie","Le Sénégal","Le Nigeria"],0],
+["Quel club joue au stade Old Trafford ?",["Manchester United","Liverpool","Chelsea"],0],
+["Combien de minutes dure une mi-temps ?",["30","45","60"],1]
+],[
+["Quel pays a gagné la CAN jouée en 2024 ?",["Le Nigeria","La Côte d’Ivoire","L’Afrique du Sud"],1],
+["Qui a marqué un triplé en finale du Mondial 2022 ?",["Lionel Messi","Kylian Mbappé","Ángel Di María"],1],
+["Quel club joue au stade Anfield ?",["Liverpool","Everton","Arsenal"],0],
+["Quel pays a gagné l’Euro 2012 ?",["L’Italie","L’Espagne","L’Allemagne"],1],
+["Quel est le surnom de l’équipe du Cameroun ?",["Les Lions indomptables","Les Éléphants","Les Super Eagles"],0],
+["Quel est le surnom de l’équipe de Côte d’Ivoire ?",["Les Éléphants","Les Panthères","Les Aigles"],0],
+["Qui entraînait la France championne du monde en 2018 ?",["Didier Deschamps","Zinedine Zidane","Laurent Blanc"],0],
+["Quel pays a gagné l’Euro 2020, joué en 2021 ?",["L’Angleterre","L’Italie","L’Espagne"],1],
+["Quel pays a gagné la CAN 2017 ?",["L’Égypte","Le Cameroun","Le Burkina Faso"],1],
+["Comment s’appelle la ligne sur le côté du terrain ?",["La ligne de touche","La ligne de but","La ligne médiane"],0]
+],[
+["Quel pays a gagné la Coupe du monde 1986 ?",["L’Argentine","L’Allemagne","Le Brésil"],0],
+["Quel club a gagné la Ligue des champions en 2021 ?",["Manchester City","Chelsea","Le PSG"],1],
+["Quel pays a gagné la Coupe du monde 1990 ?",["L’Allemagne","L’Argentine","L’Italie"],0],
+["Qui était le gardien de la France championne du monde 2018 ?",["Hugo Lloris","Fabien Barthez","Steve Mandanda"],0],
+["Qui a gagné le Ballon d’or 2018 ?",["Luka Modrić","Kylian Mbappé","Antoine Griezmann"],0],
+["Quel pays a gagné la Coupe du monde 1978 ?",["L’Argentine","Les Pays-Bas","Le Brésil"],0],
+["Quel Ivoirien est une légende de Chelsea ?",["Didier Drogba","Yaya Touré","Salomon Kalou"],0],
+["Combien de Ligues des champions Samuel Eto’o a-t-il gagnées ?",["2","3","4"],1],
+["Quel pays a gagné la Coupe du monde 1982 ?",["L’Italie","La Pologne","L’Allemagne de l’Ouest"],0],
+["Quel club a gagné le plus de Coupes d’Europe des clubs champions ?",["Le Real Madrid","L’AC Milan","Le Bayern Munich"],0]
+],[
+["Quel Africain a gagné le Ballon d’or en 1995 ?",["George Weah","Samuel Eto’o","Didier Drogba"],0],
+["Quel pays a gagné la Coupe du monde 1974 ?",["Les Pays-Bas","L’Allemagne de l’Ouest","Le Brésil"],1],
+["Qui a gagné le Ballon d’or 2007 ?",["Kaká","Ronaldinho","Lionel Messi"],0],
+["Quel pays a perdu la finale du Mondial 2018 ?",["La Croatie","La Belgique","L’Angleterre"],0],
+["En quelle année a eu lieu la première Coupe du monde ?",["1930","1950","1934"],0],
+["Quel pays a gagné la Coupe du monde 1970 ?",["Le Brésil","L’Italie","L’Uruguay"],0],
+["Quel gardien a gagné le Ballon d’or en 1963 ?",["Lev Yachine","Gianluigi Buffon","Manuel Neuer"],0],
+["Quel pays a gagné la CAN 2015 ?",["Le Ghana","La Côte d’Ivoire","L’Algérie"],1],
+["Quel pays a gagné la CAN 2013 ?",["Le Nigeria","Le Burkina Faso","Le Ghana"],0],
+["Quel club a gagné la première Coupe d’Europe des clubs champions, en 1956 ?",["Le Real Madrid","Reims","L’AC Milan"],0]
+],[
+["Qui a gagné le Ballon d’or 2022 ?",["Karim Benzema","Lionel Messi","Kylian Mbappé"],0],
+["Quel pays la France a-t-elle battu en finale du Mondial 1998 ?",["Le Brésil","L’Italie","La Croatie"],0],
+["Quel pays a gagné la CAN 2010 ?",["L’Égypte","Le Ghana","L’Algérie"],0],
+["Combien de Coupes du monde Pelé a-t-il gagnées ?",["2","3","4"],1],
+["Quel pays africain a atteint les demi-finales du Mondial 2022 ?",["Le Sénégal","Le Maroc","Le Cameroun"],1],
+["Quel pays a gagné la Coupe du monde 1950 ?",["Le Brésil","L’Uruguay","L’Italie"],1],
+["Quelle équipe est surnommée « la Mannschaft » ?",["L’Allemagne","L’Autriche","La Suisse"],0],
+["Quel pays a gagné la CAN 2012 ?",["La Zambie","La Côte d’Ivoire","Le Ghana"],0],
+["Quel pays a gagné la Coupe du monde 1966 ?",["L’Angleterre","L’Allemagne","Le Portugal"],0],
+["Quel pays a organisé la Coupe du monde 2010 ?",["L’Afrique du Sud","Le Brésil","L’Allemagne"],0]
+]];
+const jeu=document.getElementById('jeu');
+let i=0,score=0,chrono,niv=0,Q=NIVEAUX[0];let scores=[],debloque=0;
+try{const s=JSON.parse(localStorage.getItem('quiz-foot')||'null');if(s){scores=s.scores||[];debloque=Math.min(s.debloque||0,NIVEAUX.length-1)}}catch(e){}
+function sauver(){try{localStorage.setItem('quiz-foot',JSON.stringify({scores,debloque}))}catch(e){}}
+function demarrer(n){niv=n;Q=NIVEAUX[n];i=0;score=0;afficher()}
+function el(tag,texte,action){const e=document.createElement(tag);e.textContent=texte;if(action)e.onclick=action;jeu.appendChild(e);return e}
+function afficher(){
+  jeu.textContent='';
+  if(i===Q.length){
+    scores[niv]=Math.max(scores[niv]||0,score);
+    if(score>=6&&niv<NIVEAUX.length-1)debloque=Math.max(debloque,niv+1);
+    sauver();
+    const msg=score===10?'Parfait, vous êtes une légende !':score>=7?'Félicitations, belle performance !':score>=5?'Pas mal, continuez comme ça !':'Courage, retentez votre chance !';
+    el('h1','🏆 Tableau d’honneur');
+    el('p','Niveau '+(niv+1)+' terminé : '+score+' points sur '+Q.length);
+    el('h1',msg);
+    if(score<6){
+      el('p','Il faut au moins 6 sur 10 pour passer au niveau suivant.');
+    }else if(niv<NIVEAUX.length-1){
+      el('button','Passer au niveau '+(niv+2),()=>demarrer(niv+1));
+    }else{
+      const t=scores.reduce((a,b)=>a+b,0);
+      el('p','Bravo, tous les niveaux sont terminés ! Total : '+t+' sur '+(NIVEAUX.length*10));
+      el('button','Recommencer au niveau 1',()=>{scores=[];debloque=0;sauver();demarrer(0)});
+    }
+    el('button','Rejouer ce niveau',()=>demarrer(niv));
+    return;
+  }
+  const [q,choix,bonne]=Q[i];
+  el('p','Niveau '+(niv+1)+', question '+(i+1)+' sur '+Q.length);
+  el('h1',q);
+  let reste=10;
+  const temps=el('p','⏱ 10 secondes');
+  const repondre=n=>{
+    clearInterval(chrono);
+    boutons.forEach(b=>b.disabled=true);
+    boutons[bonne].classList.add('bon');
+    boutons[bonne].textContent+=' ✓';
+    if(n===bonne)score++;else if(n>=0){boutons[n].classList.add('faux');boutons[n].textContent+=' ✗'}else temps.textContent='⏱ Temps écoulé !';
+    el('button','Continuer',()=>{i++;afficher()});
+  };
+  const boutons=choix.map((c,n)=>el('button',c,()=>repondre(n)));
+  const fin=Date.now()+10000;
+  chrono=setInterval(()=>{
+    const s=Math.max(0,Math.ceil((fin-Date.now())/1000));
+    if(s!==reste){reste=s;temps.textContent='⏱ '+s+(s>1?' secondes':' seconde')}
+    if(s===0)repondre(-1);
+  },200);
+}
+demarrer(debloque);
+</script>
+</body>
+</html>
